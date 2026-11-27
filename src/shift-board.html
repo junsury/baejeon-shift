@@ -1315,7 +1315,7 @@ function renderToday(){
 function describe(m,n,c){
   const d=fmt(n)+' '+esc(m.name)+': ';
   const sh=x=>x==='주'?'주간 08–18':x==='야'?'야간 18–08':x;
-  if(c.code==='연')return d+'<b class="c c-연">휴가</b> '+(c.was==='T'?'TSO':sh(c.was))+' '+LT_NAME[c.leaveType||'연차']+(c.by?' → '+esc(nm(c.by))+(c.byType==='tso'?' 근무지원':' 대근'):(c.was==='T'?'':' <span class="tag 미정">대체자 미정</span>'));
+  if(c.code==='연')return d+'<b class="c c-연">휴가</b> '+(c.was==='T'?'TSO':sh(c.was))+' '+LT_NAME[c.leaveType||'연차']+(c.by?' → '+esc(nm(c.by))+(c.byType==='tso'?' 근무지원':' 대근'):(c.was==='T'?'':' <span class="tag 미정">대체자 미정</span>'))+(c.cover?' · '+sh(c.cover)+' <span class="tag 대근">대근</span> '+esc(nm(c.for))+' 대신':'')+(()=>{const st=stackLines(m.id,n);return st.length?'<div class="stk"><b>근태 순서</b>'+st.map(x=>'<div>'+x+'</div>').join('')+'</div>':''})();
   if(c.code==='지원')return d+chip(c)+' 근무지원 08–18 · '+esc(nm(c.for))+' 대신';
   let t=d+chip(c)+' ';
   if(c.cover&&!HOURS[c.code])t+=sh(c.cover)+' <span class="tag 대근">대근</span> '+esc(nm(c.for))+' 대신';
@@ -1529,8 +1529,8 @@ function updateLeave(){
     info.innerHTML='<div class="info">'+esc(m.name)+' · '+fmt(n)+' TSO 근무(08–17) 휴가. 대체 근무는 필요 없어요.</div>'+ltypeHtml();
     leaveDraft={type:'leave',memberId:who,date,shift:'T',coverType:'none',coverId:null};$('#lSave').disabled=!canAct();return;
   }
-  const shift=c.cover?null:(c.code==='주'||c.code==='야'?c.code:null);
-  if(!shift){info.innerHTML='<div class="msg bad">'+fmt(n)+'은 '+(c.cover?'대근으로 들어가는 날이에요. 대근을 취소하려면 관리 탭에서 해당 기록을 삭제하세요.':({'휴':'휴무','비':'비번'}[c.code]||c.code)+'이라 휴가를 쓸 근무가 없어요.')+'</div>';return}
+  const shift=c.code==='주'||c.code==='야'?c.code:null;   // 대근이 있는 날도 원래 근무에는 휴가 가능 (대근 근무는 휴가 대상 아님)
+  if(!shift){info.innerHTML='<div class="msg bad">'+fmt(n)+'은 '+(c.cover?'대근만 들어가는 날이라 휴가를 쓸 원래 근무가 없어요. 대근을 빼려면 근태 > 내역에서 그 대근을 취소하세요.':({'휴':'휴무','비':'비번'}[c.code]||c.code)+'이라 휴가를 쓸 근무가 없어요.')+'</div>';return}
   const tsoDay=shift==='주'&&isWorkday(n);
   info.innerHTML='<div class="info">'+esc(m.name)+' · '+fmt(n)+' <b class="c c-'+shift+'">'+shift+'</b> '+(shift==='주'?'주간 08–18':'야간 18–08')+' 휴가<br><span class="note">'+(tsoDay?'평일 주간이라 TSO 근무지원이 원칙이에요. 교대근무자 대근으로 넣을 수도 있어요.':(shift==='주'?'주말·공휴일 주간이라 교대근무자 대근이 필요해요.':'야간이라 교대근무자 대근이 필요해요.'))+'</span></div>'+ltypeHtml();
   // 후보
@@ -2411,7 +2411,7 @@ function smAttend(){
 }
 /* 내 근무 중 고를 수 있는 날 */
 function smPickEnd(){const m0=monthOf(todayN);let y=m0.y,m=m0.m+7;y+=Math.floor(m/12);m%=12;return monthRange({y,m})[0]}
-function smMyDays(kind){const out=[];for(let n=todayN,e=smPickEnd();n<e;n++){const c=dayCells(n)[me];if(!c||c.cover||c.code==='연')continue;
+function smMyDays(kind){const out=[];for(let n=todayN,e=smPickEnd();n<e;n++){const c=dayCells(n)[me];if(!c||c.code==='연')continue;
   if(kind==='tso'){if(c.code==='주'&&isWorkday(n))out.push(n)}else if(c.code==='주'||c.code==='야')out.push(n)}return out}
 function smCands(){
   const kind=ui.sFlow,n=ui.sPick;if(n==null)return [];
@@ -2702,7 +2702,7 @@ function leaveErrors(ev){
   const n=dn(ev.date),c=dayCells(n)[ev.memberId];const errs=[];
   if(!c)return ['근무자를 찾을 수 없어요'];
   if(c.code==='연')errs.push(nm(ev.memberId)+' 님은 이미 이날 휴가가 등록돼 있어요');
-  else if(ev.shift!=='T'&&!(c.code===ev.shift&&!c.cover))errs.push(nm(ev.memberId)+' 님의 '+fmt(n)+' 근무가 요청 이후 바뀌었어요');
+  else if(ev.shift!=='T'&&c.code!==ev.shift)errs.push(nm(ev.memberId)+' 님의 '+fmt(n)+' 근무가 요청 이후 바뀌었어요');
   if(ev.coverType==='tso'){const t=dayCells(n)[ev.coverId];if(!t||t.code!=='T')errs.push(nm(ev.coverId)+' 님은 이날 근무지원을 할 수 없어요')}
   if(ev.coverType==='cover'&&byId(ev.coverId)){const r=evalCover(byId(ev.coverId),n,ev.shift,ev.memberId,ev.leaveType==='경조');errs.push(...r.errs)}
   return errs;

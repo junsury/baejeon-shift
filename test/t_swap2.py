@@ -21,6 +21,9 @@ with sync_playwright() as p:
     v=pg.eval_on_selector_all('#sB option','os=>os.map(o=>o.value).filter(Boolean)')
     pg.select_option('#sB',v[0]); pg.wait_for_timeout(300); print('B', st())
     pg.click('#sBDateBtn'); pg.wait_for_timeout(300)
+    for _ in range(6):
+        if pg.locator('#pop-sBDate button.ok').count(): break
+        pg.click('#pop-sBDate [data-dpm="1"]'); pg.wait_for_timeout(200)
     print('B ok days', pg.eval_on_selector_all('#pop-sBDate button.ok','b=>b.length'))
     pg.click('#pop-sBDate button.ok'); pg.wait_for_timeout(300); print('Bd', st(), pg.inner_text('#sResult')[:200].replace('\n',' | '))
     pg.screenshot(path=SHOT+'/swap2.png')

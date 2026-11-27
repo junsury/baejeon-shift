@@ -10,6 +10,16 @@ D['requests']=[{"_id":"q1","kind":"swap","from":"B2","to":"C2","status":"pending
   "ev":{"type":"leave","memberId":"A1","date":"2026-10-21","shift":"주","leaveType":"연차","coverType":"cover","coverId":"B2"}},
   {"_id":"q3","kind":"swap","from":"B2","to":"D2","status":"rejected","createdAt":7,"decidedAt":1792400000000,"note":"",
   "ev":{"type":"swap","aId":"B2","aDate":"2026-10-23","bId":"D2","bDate":"2026-10-25","shift":"주","createdAt":7}}]
+import time
+import datetime, re as _re
+def _shift(obj, base='2026-10-16'):
+    off=0;b=datetime.date.fromisoformat(base)
+    while b+datetime.timedelta(days=off)<=datetime.date.today()+datetime.timedelta(days=3): off+=8
+    f=lambda m:(datetime.date.fromisoformat(m.group(0))+datetime.timedelta(days=off)).isoformat()
+    return json.loads(_re.sub(r'2026-1[0-2]-\d\d',f,json.dumps(obj,ensure_ascii=False))),off
+D['requests'],OFF=_shift(D['requests'])
+for r in D['requests']:
+    if r.get('decidedAt'): r['decidedAt']=int(time.time()*1000)-3600000   # 결과는 '최근'이어야 보낸 요청에 보여요
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b=getattr(p,os.environ.get('BROWSER','chromium')).launch()

@@ -17,6 +17,7 @@ CASES = {
   't_stack.py': (1, ['detail True True True', 'blocked 1 cascade btn 1', 'above s1 s2,l1 above l1 s2', 'reverse of s2 s2 none', 'after top cancel l1,s1', 'after cascade \n']),
   't_upd.py': (1, ['first modal 0', 'after-old modal 1', 'log modal 1 items True']),
   't_pay.py': (2, ['heads 이름|연장근무|야간|휴가 sorted True fmt', '내 근무요약 · 최구름']),
+  't_lvcover.py': (1, ['blocked False cands True', 'after True True']),
 }
 if os.environ.get('NET') == '1': CASES['t_png.py'] = (0, ['#pPng OK', '#pPdf OK', '#rpPng OK', '#rpPdf OK'])
 bad = []
